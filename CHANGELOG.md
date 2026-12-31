@@ -10,6 +10,9 @@ All notable changes to this project are documented in this file.
 - Hyprland: typing and key combos into XWayland windows without root,
   through `sendshortcut`. `ydotool` remains the fallback.
 - `--read-only`: offer only tools that look at the screen.
+- Linux: finds the running desktop session when the app starting the server
+  passes no desktop variables.
+- Setup steps for other MCP apps.
 
 ### Changed
 - Renamed from `claudehands` to `nimblehands`: package, command, MCP server

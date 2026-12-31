@@ -6,7 +6,8 @@
 [![PyPI](https://img.shields.io/pypi/v/nimblehands)](https://pypi.org/project/nimblehands/)
 [![license](https://img.shields.io/github/license/harry-sandhu/nimblehands)](LICENSE)
 
-A desktop-control MCP server for Claude Code, on **Linux (Wayland/Hyprland
+A desktop-control MCP server for Claude Code and
+[other MCP apps](#other-mcp-apps), on **Linux (Wayland/Hyprland
 or Sway): verified**, **KDE/KWin: partial**, and
 **Windows: experimental, untested on a real Windows machine**. **GNOME is
 not supported.** This project was called `claudehands` up to version 0.5.0.
@@ -293,6 +294,45 @@ https://github.com/harry-sandhu/nimblehands/issues/new/choose.
 
 If something breaks at any step above, please open an issue regardless;
 this is the one platform with no confirmed working install yet.
+
+## Other MCP apps
+
+nimblehands is a standard MCP server over stdio, so it isn't tied to Claude.
+The app's model needs to read images to use screenshots. **Only Claude Code
+has been tried**; the settings below follow each app's documentation.
+
+Many apps start servers without your desktop's environment variables. On
+Linux, nimblehands finds the running session itself, so you don't have to
+list them. It won't guess between two sessions of the same kind: set the
+variables yourself then.
+
+The command is `uvx nimblehands`. An app started from a desktop menu may not
+find `uvx`; use the full path that `which uvx` prints.
+
+**Codex** (`codex mcp add nimblehands -- uvx nimblehands`, or in
+`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.nimblehands]
+command = "uvx"
+args = ["nimblehands"]
+startup_timeout_sec = 60  # the first start downloads the package
+```
+
+**Gemini CLI**: `gemini mcp add -s user nimblehands uvx nimblehands`
+
+**Antigravity** (`~/.gemini/config/mcp_config.json`), **Cursor**
+(`~/.cursor/mcp.json`), and most other apps:
+
+```json
+{
+  "mcpServers": {
+    "nimblehands": { "command": "uvx", "args": ["nimblehands"] }
+  }
+}
+```
+
+Add `--read-only` after `nimblehands` in any of these to allow looking only.
 
 ## Safety
 
