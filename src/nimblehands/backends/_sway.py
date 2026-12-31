@@ -144,6 +144,10 @@ def _normalize(node: dict) -> dict:
     }
 
 
+def window_is_visible(address: str) -> bool:
+    return bool(_find_node(address).get("visible"))
+
+
 def client_info(address: str) -> dict:
     return _normalize(_find_node(address))
 

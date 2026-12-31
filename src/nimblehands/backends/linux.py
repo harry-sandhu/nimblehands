@@ -269,6 +269,52 @@ def _client_info(address: str) -> dict:
     return match
 
 
+def _visible_window_geometry(address: str) -> str:
+    """The window's "x,y WxH", only if it is on screen. A screenshot takes an
+    area of the screen, not a window, so for a hidden window it would return
+    whatever the user has there instead: another workspace's mail or password
+    page, for instance."""
+    info = _client_info(address)
+    if _SWAY_ACTIVE:
+        visible = _sway.window_is_visible(address)
+    elif _KDE_ACTIVE:
+        visible = info.get("visible", False)
+    else:
+        visible = _hyprland_window_is_visible(info)
+    if not visible:
+        raise RuntimeError(
+            f"window {address} is not on screen (another workspace, minimized or "
+            "covered by a fullscreen window), so a screenshot of its area would show "
+            "something else. Bring it up with focus_window() first."
+        )
+    x, y = info["at"]
+    w, h = info["size"]
+    return f"{x},{y} {w}x{h}"
+
+
+def _hyprland_window_is_visible(info: dict) -> bool:
+    """A window's own "visible" field stays true on other workspaces, so ask
+    the monitors what they're showing."""
+    if info.get("hidden"):  # a background tab of a window group
+        return False
+    result = _run(["hyprctl", "monitors", "-j"])
+    _require_ok(result, "hyprctl monitors")
+    # By name: special workspaces have no "id" on Hyprland 0.57.
+    workspace = info["workspace"]["name"]
+    monitor = next((m for m in json.loads(result.stdout) if m.get("id") == info.get("monitor")), None)
+    if monitor is None:
+        return False
+    # An open special workspace is drawn over the normal one.
+    shown = monitor.get("specialWorkspace", {}).get("name") or monitor["activeWorkspace"]["name"]
+    if workspace != shown and not info.get("pinned"):
+        return False
+    if info.get("fullscreen"):
+        return True
+    clients = _run(["hyprctl", "clients", "-j"])
+    _require_ok(clients, "hyprctl clients")
+    return not any(c.get("fullscreen") and c["workspace"]["name"] == workspace for c in json.loads(clients.stdout))
+
+
 def screenshot(region: bool = False, window: str | None = None) -> bytes:
     """Capture the screen. `window`, if given, captures just that window's
     geometry (see _client_info()) instead of the whole output -- takes
@@ -283,10 +329,7 @@ def screenshot(region: bool = False, window: str | None = None) -> bytes:
         raise RuntimeError(f"can't take a screenshot: {_UNSUPPORTED}")
     geometry = None
     if window is not None:
-        match = _client_info(window)
-        x, y = match["at"]
-        w, h = match["size"]
-        geometry = f"{x},{y} {w}x{h}"
+        geometry = _visible_window_geometry(window)
     elif region:
         # No timeout: this blocks on a human interactively dragging out
         # a region on screen, which can take arbitrarily long -- the
@@ -294,6 +337,14 @@ def screenshot(region: bool = False, window: str | None = None) -> bytes:
         slurp_result = _run(["slurp"], timeout=None)
         _require_ok(slurp_result, "slurp region selection")
         geometry = slurp_result.stdout.strip()
+    picture = _capture(geometry)
+    # The user may have switched away while the picture was being taken.
+    if window is not None and _visible_window_geometry(window) != geometry:
+        raise RuntimeError(f"window {window} moved while it was being captured, try again")
+    return picture
+
+
+def _capture(geometry: str | None) -> bytes:
     if _KDE_ACTIVE:
         return _kde.screenshot(geometry)
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:

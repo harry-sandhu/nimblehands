@@ -28,8 +28,9 @@ def _parse_combo(combo: str) -> tuple[list[str], str]:
 @mcp.tool()
 def screenshot(region: bool = False, window: str | None = None) -> ImageContent:
     """Capture the screen. If window is given (an address from
-    list_windows/active_window), captures just that window instead of the
-    whole screen -- takes precedence over region if both are passed. If
+    list_windows/active_window), captures just the area of that window
+    instead of the whole screen (on Linux it refuses if the window isn't on
+    screen, and anything on top of it is in the picture) -- takes precedence over region if both are passed. If
     region=True (and window isn't given), interactively select a region
     first (only supported on the Linux/Wayland backend; raises on Windows).
     On Linux, a pixel in the picture is the same unit move_mouse/click_at use,

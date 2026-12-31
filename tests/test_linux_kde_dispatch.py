@@ -47,7 +47,7 @@ def test_screenshot_dispatches_to_kde(monkeypatch):
 
 def test_screenshot_of_a_window_passes_its_geometry_to_kde(monkeypatch):
     calls = _recording_screenshot(monkeypatch)
-    monkeypatch.setattr(linux._kde, "client_info", lambda address: {"at": [10.5, 20], "size": [300, 400.25]})
+    monkeypatch.setattr(linux._kde, "client_info", lambda address: {"at": [10.5, 20], "size": [300, 400.25], "visible": True})
     assert linux.screenshot(window="{abc}") == b"picture"
     assert calls == ["10.5,20 300x400.25"]
 

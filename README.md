@@ -352,6 +352,11 @@ same access you have.
 
 ## Known limitations
 
+- `screenshot(window=...)` captures the area of the screen where the window
+  is. On Linux it refuses when the window is on a hidden workspace,
+  minimized or behind a fullscreen window, but anything else on top of it,
+  such as a floating window or a notification, is in the picture. On KDE a
+  window covering it is not detected at all. On Windows there is no check.
 - Linux: tested under Hyprland and (separately, less extensively) Sway
   and KDE/KWin. Window management, root-free mouse click/drag/scroll, and
   root-free keyboard input on Sway were all confirmed against a real

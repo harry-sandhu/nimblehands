@@ -746,11 +746,13 @@ def test_paste_text_uses_custom_shortcut(monkeypatch):
 
 
 def test_screenshot_window_uses_matching_client_geometry(monkeypatch):
-    clients = [{"address": "0xabc", "at": [10, 20], "size": [300, 400]}]
+    clients = [{"address": "0xabc", "at": [10, 20], "size": [300, 400], "monitor": 0, "workspace": {"name": "1"}}]
     calls = []
 
     def fake(cmd, timeout=10):
         calls.append(cmd)
+        if cmd[:2] == ["hyprctl", "monitors"]:
+            return _completed(cmd, stdout=json.dumps([{"id": 0, "activeWorkspace": {"name": "1"}}]))
         if cmd[:2] == ["hyprctl", "clients"]:
             return _completed(cmd, stdout=json.dumps(clients))
         if cmd[0] == "grim":
@@ -763,6 +765,47 @@ def test_screenshot_window_uses_matching_client_geometry(monkeypatch):
     assert data == b"\x89PNG\r\n"
     grim_call = next(c for c in calls if c[0] == "grim")
     assert grim_call[1:5] == ["-s", "1", "-g", "10,20 300x400"]
+
+
+def _window(**extra):
+    return {"address": "0xabc", "at": [10, 20], "size": [300, 400], "monitor": 0, "workspace": {"name": "1"}, **extra}
+
+
+@pytest.mark.parametrize(
+    ("clients", "monitor"),
+    [
+        ([_window()], {"activeWorkspace": {"name": "2"}}),
+        ([_window()], {"activeWorkspace": {"name": "1"}, "specialWorkspace": {"name": "special:x"}}),
+        ([_window(hidden=True)], {"activeWorkspace": {"name": "1"}}),
+        ([_window(), _window(address="0xfff", fullscreen=2)], {"activeWorkspace": {"name": "1"}}),
+    ],
+    ids=["other-workspace", "under-special-workspace", "background-tab", "behind-fullscreen"],
+)
+def test_screenshot_of_a_window_that_is_not_on_screen_is_refused(monkeypatch, clients, monitor):
+    def fake(cmd, timeout=10):
+        assert cmd[0] != "grim", "captured the screen for a hidden window"
+        out = clients if cmd[:2] == ["hyprctl", "clients"] else [{"id": 0, **monitor}]
+        return _completed(cmd, stdout=json.dumps(out))
+
+    monkeypatch.setattr(linux, "_run", fake)
+    with pytest.raises(RuntimeError, match="not on screen"):
+        linux.screenshot(window="0xabc")
+
+
+def test_screenshot_is_discarded_if_the_window_left_during_capture(monkeypatch):
+    workspaces = iter(["1", "2"])
+
+    def fake(cmd, timeout=10):
+        if cmd[0] == "grim":
+            Path(cmd[-1]).write_bytes(b"x")
+            return _completed(cmd)
+        if cmd[:2] == ["hyprctl", "monitors"]:
+            return _completed(cmd, stdout=json.dumps([{"id": 0, "activeWorkspace": {"name": next(workspaces)}}]))
+        return _completed(cmd, stdout=json.dumps([_window()]))
+
+    monkeypatch.setattr(linux, "_run", fake)
+    with pytest.raises(RuntimeError, match="not on screen"):
+        linux.screenshot(window="0xabc")
 
 
 def test_screenshot_is_taken_in_logical_coordinates(monkeypatch):

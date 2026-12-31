@@ -380,6 +380,8 @@ def _normalize_js(var: str = "target") -> str:
         f"pid: {var}.pid,"
         "workspace: {id: null, name: '', type: 'regular'},"
         "floating: true,"
+        f"visible: !{var}.minimized && ({var}.onAllDesktops || "
+        f"{var}.desktops.some(d => d === workspace.currentDesktop)),"
         f"fullscreen: {var}.fullScreen ? 1 : 0,"
         f"xwayland: {var}.toString().indexOf('X11Window') !== -1"
         "}"

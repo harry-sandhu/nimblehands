@@ -23,6 +23,9 @@ All notable changes to this project are documented in this file.
 - Hyprland 0.57: moving the pointer sent `hl.dsp.movecursor`, which doesn't
   exist, and silently fell back to `ydotool`. It now uses
   `hl.dsp.cursor.move`.
+- Linux: `screenshot(window=...)` of a window that wasn't on screen returned
+  whatever was at that place instead, such as another workspace. It now
+  refuses.
 - Sway: `move_mouse()` lands where asked, without root. It used an
   uncalibrated `ydotool` move that missed.
 - Scaled displays: screenshots are now taken in the same coordinates the
