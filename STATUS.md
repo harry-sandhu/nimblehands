@@ -1,8 +1,8 @@
 # Status
 
 Plain summary of what's actually proven to work, what's written but
-unproven, and what's not built at all. Updated as of `v0.5.0` plus the
-unreleased fixes listed in `CHANGELOG.md` (2026-12-25). See `CHANGELOG.md` for the
+unproven, and what's not built at all. Updated as of `v0.6.0`
+(2026-12-31). See `CHANGELOG.md` for the
 detailed history and `README.md`'s "Known limitations" for per-feature
 caveats.
 
@@ -277,7 +277,7 @@ real desktop, and that specific step hasn't been confirmed end-to-end.
 
 - **PyPI**: publishing works through trusted publishing (no token stored
   anywhere), and was verified with a real install under the old name
-  `claudehands` (up to 0.5.0). `nimblehands` is not on PyPI yet.
+  `claudehands` (up to 0.5.0). `nimblehands` is published from 0.6.0.
 
 ## Not built yet
 
